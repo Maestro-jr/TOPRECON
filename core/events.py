@@ -26,6 +26,7 @@ class EventType:
     STATS            = "stats"             # periodic engine metrics
     LOG              = "log"               # live-feed line
     STATE            = "state"             # engine RUNNING/IDLE/DONE/PAUSED
+    DORK             = "dork"              # a Google-dork result (severity-tagged)
 
 
 @dataclass

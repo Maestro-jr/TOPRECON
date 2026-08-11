@@ -9,7 +9,7 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
                              QTableWidget, QTableWidgetItem, QHeaderView,
                              QAbstractItemView, QScrollArea, QListWidget,
-                             QListWidgetItem)
+                             QListWidgetItem, QSizePolicy)
 
 from gui import theme
 from gui.widgets.common import Panel
@@ -32,16 +32,20 @@ class _ModuleRow(QFrame):
         super().__init__()
         self.name = name
         h = QHBoxLayout(self); h.setContentsMargins(6, 3, 6, 3); h.setSpacing(8)
+        self.setToolTip(display)
         self._dot = QLabel("●"); self._dot.setStyleSheet(f"color:{theme.TEXT_MUTED}; font-size:10px;")
         self._name = QLabel(display)
         self._name.setStyleSheet(f"color:{theme.TEXT}; font-family:{theme.FONT_MONO}; font-size:11px;")
+        # Let the name shrink/clip gracefully so the status never gets pushed off.
+        self._name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._status = QLabel("Idle")
         self._status.setStyleSheet(f"color:{theme.TEXT_MUTED}; font-family:{theme.FONT_MONO}; font-size:10px;")
+        self._status.setFixedWidth(74); self._status.setAlignment(Qt.AlignmentFlag.AlignRight)
         self._hits = QLabel("")
         self._hits.setStyleSheet(f"color:{theme.TEXT_BRIGHT}; font-family:{theme.FONT_MONO};"
                                  "font-size:11px; font-weight:700;")
-        self._hits.setFixedWidth(42); self._hits.setAlignment(Qt.AlignmentFlag.AlignRight)
-        h.addWidget(self._dot); h.addWidget(self._name); h.addStretch()
+        self._hits.setFixedWidth(38); self._hits.setAlignment(Qt.AlignmentFlag.AlignRight)
+        h.addWidget(self._dot); h.addWidget(self._name, 1)
         h.addWidget(self._status); h.addWidget(self._hits)
 
     def update_state(self, status: str, hits: int) -> None:
@@ -151,7 +155,7 @@ class RecentDiscoveriesPanel(Panel):
         ts = time.strftime("%H:%M:%S")
         it = QListWidgetItem(f"● {entity.value}")
         it.setForeground(QColor(meta.color))
-        it.setToolTip(f"{meta.label} · discovered {ts} · depth {entity.depth}")
+        it.setToolTip(f"{entity.value}\n{meta.label} · discovered {ts} · depth {entity.depth}")
         self._list.insertItem(0, it)
         self._seen += 1
         self.set_badge(str(self._seen))

@@ -28,6 +28,7 @@ class GateResult:
     apex: str
     scope_note: str
     active_scan: bool
+    dork_scan: bool = False
 
 
 class AuthorizationGate(FramelessDialog):
@@ -41,28 +42,33 @@ class AuthorizationGate(FramelessDialog):
         root = self.body
         root.setSpacing(12)
 
-        title = QLabel("TOP RECON")
-        title.setObjectName("appName")
-        root.addWidget(title)
+        head = QHBoxLayout(); head.setSpacing(14)
+        shield = QLabel("⛨"); shield.setObjectName("gateShield")
+        head.addWidget(shield)
+        tcol = QVBoxLayout(); tcol.setSpacing(1)
+        title = QLabel("TOP RECON"); title.setObjectName("appName")
         sub = QLabel("AUTHORIZED ATTACK-SURFACE RECONNAISSANCE  ·  ORG INFRASTRUCTURE ONLY")
         sub.setObjectName("appTag")
-        root.addWidget(sub)
+        tcol.addWidget(title); tcol.addWidget(sub)
+        head.addLayout(tcol); head.addStretch()
+        root.addLayout(head)
 
         warn = QFrame(); warn.setObjectName("banner")
-        wl = QVBoxLayout(warn); wl.setContentsMargins(12, 10, 12, 10)
+        wl = QHBoxLayout(warn); wl.setContentsMargins(14, 10, 14, 10); wl.setSpacing(12)
+        info = QLabel("ⓘ"); info.setStyleSheet(f"color:{theme.ACCENT}; font-size:20px;")
         wt = QLabel(
-            "This tool maps an organization's own external attack surface —\n"
-            "domains, DNS, certificates, exposed services, cloud & code leaks,\n"
-            "and brand-impersonation domains. It performs NO person-targeting.\n"
-            "You must own the target or hold written authorization to test it.")
-        wt.setObjectName("bannerText")
-        wl.addWidget(wt)
+            "This tool maps an organization's own external attack surface — "
+            "domains, DNS, certificates, exposed services, cloud & code leaks, and "
+            "brand-impersonation domains. It performs NO person-targeting. You must "
+            "own the target or hold written authorization to test it.")
+        wt.setObjectName("bannerText"); wt.setWordWrap(True)
+        wl.addWidget(info); wl.addWidget(wt, 1)
         root.addWidget(warn)
 
         lbl = QLabel("TARGET ORGANIZATION / DOMAIN"); lbl.setObjectName("sectionLabel")
         root.addWidget(lbl)
         self._target = QLineEdit()
-        self._target.setPlaceholderText("example.com")
+        self._target.setPlaceholderText("🌐   example.com")
         self._target.textChanged.connect(self._validate)
         self._target.returnPressed.connect(self._on_authorize)
         root.addWidget(self._target)
@@ -77,12 +83,18 @@ class AuthorizationGate(FramelessDialog):
         self._attest = QCheckBox(
             "I confirm I own this target OR have written authorization to test it.")
         self._attest.stateChanged.connect(self._validate)
-        root.addWidget(self._attest)
+        root.addWidget(self._wrap_box(self._attest))
 
         self._active = QCheckBox(
             "Also authorize ACTIVE scanning (Nmap, live HTTP probing, brute force "
             "— these directly touch the target).")
-        root.addWidget(self._active)
+        root.addWidget(self._wrap_box(self._active))
+
+        self._dork = QCheckBox(
+            "Also run GOOGLE DORKS — passive search-engine exposure discovery. "
+            "Runs in the background; results stream to the Dorks tab, ranked by "
+            "severity.")
+        root.addWidget(self._wrap_box(self._dork))
 
         self._hint = QLabel("")
         self._hint.setStyleSheet(f"color:{theme.ERRORC}; font-family:{theme.FONT_MONO};"
@@ -93,12 +105,25 @@ class AuthorizationGate(FramelessDialog):
         btns.addStretch()
         cancel = QPushButton("Exit")
         cancel.clicked.connect(self.reject)
-        self._go = QPushButton("AUTHORIZE & LAUNCH")
+        self._go = QPushButton("🚀   AUTHORIZE & LAUNCH")
         self._go.setObjectName("primary")
         self._go.setEnabled(False)
         self._go.clicked.connect(self._on_authorize)
         btns.addWidget(cancel); btns.addWidget(self._go)
         root.addLayout(btns)
+
+        warnbar = QFrame(); warnbar.setObjectName("gateWarn")
+        wb = QHBoxLayout(warnbar); wb.setContentsMargins(14, 8, 14, 8)
+        wbl = QLabel("⚠   UNAUTHORIZED USE IS ILLEGAL AND STRICTLY PROHIBITED.")
+        wbl.setObjectName("gateWarnText")
+        wb.addWidget(wbl); wb.addStretch()
+        root.addWidget(warnbar)
+
+    def _wrap_box(self, cb: QCheckBox) -> QFrame:
+        box = QFrame(); box.setObjectName("gateBox")
+        bl = QHBoxLayout(box); bl.setContentsMargins(12, 9, 12, 9)
+        bl.addWidget(cb)
+        return box
 
     def _validate(self) -> None:
         target = self._target.text().strip().lower()
@@ -124,7 +149,8 @@ class AuthorizationGate(FramelessDialog):
                      f"active={active}", target)
         self._result = GateResult(target=target, apex=apex,
                                   scope_note=self._scope.text().strip(),
-                                  active_scan=active)
+                                  active_scan=active,
+                                  dork_scan=self._dork.isChecked())
         self.accept()
 
     def result(self) -> Optional[GateResult]:

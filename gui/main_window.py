@@ -35,6 +35,7 @@ from gui.panels.summary import IntelligenceSummaryPanel
 from gui.panels.risk import RiskPanel
 from gui.panels.detail import EntityDetailPanel
 from gui.panels.google_compare import GoogleComparePanel
+from gui.panels.dorks_panel import DorksPanel
 from gui.widgets.common import Panel
 from gui.widgets.dialog import FramelessDialog
 
@@ -143,6 +144,15 @@ class MainWindow(QMainWindow):
             lbl = QLabel(txt); lbl.setObjectName("subMuted"); h.addWidget(lbl)
         h.addStretch()
 
+        # Scan controls live here, near the RUNNING status — not crammed on the graph.
+        self._btn_pause = QPushButton("⏸  PAUSE"); self._btn_pause.setObjectName("pauseBtn")
+        self._btn_pause.setToolTip("Pause / resume outgoing requests")
+        self._btn_pause.clicked.connect(self._toggle_pause)
+        self._btn_stop = QPushButton("⏹  STOP"); self._btn_stop.setObjectName("stopBtn")
+        self._btn_stop.setToolTip("Stop the scan — halt all outgoing requests")
+        self._btn_stop.clicked.connect(self._on_stop)
+        h.addWidget(self._btn_pause); h.addWidget(self._btn_stop)
+        h.addSpacing(10)
         cfg = QPushButton("⚙  CONFIG"); cfg.setObjectName("configBtn")
         cfg.clicked.connect(self._open_keys)
         h.addWidget(cfg)
@@ -173,63 +183,46 @@ class MainWindow(QMainWindow):
         wrap = QWidget(); v = QVBoxLayout(wrap)
         v.setContentsMargins(8, 8, 8, 8); v.setSpacing(6)
 
-        # toolbar: legend + controls
-        tb = QHBoxLayout(); tb.setSpacing(8)
+        # toolbar: title + compact legend + a small, uncramped control cluster
+        tb = QHBoxLayout(); tb.setSpacing(6)
         title = QLabel("ENTITY GRAPH"); title.setObjectName("panelTitle")
         tb.addWidget(title)
-        tb.addSpacing(12)
+        tb.addSpacing(14)
         for et in (EntityType.DOMAIN, EntityType.SUBDOMAIN, EntityType.IP_ADDRESS,
                    EntityType.CERTIFICATE, EntityType.PORT, EntityType.EMAIL):
-            dot = QLabel(f"● {ENTITY_META[et].label.split()[0]}")
-            dot.setStyleSheet(f"color:{ENTITY_META[et].color}; font-family:{theme.FONT_MONO};"
-                              "font-size:9px;")
-            tb.addWidget(dot)
-        tb.addSpacing(10)
-        obs = QLabel("──  observed"); obs.setStyleSheet(
-            f"color:{theme.TEXT_MUTED}; font-family:{theme.FONT_MONO}; font-size:9px;")
-        piv = QLabel("╌╌  inferred"); piv.setStyleSheet(
-            f"color:{theme.TEXT_MUTED}; font-family:{theme.FONT_MONO}; font-size:9px;")
-        tb.addWidget(obs); tb.addWidget(piv)
+            dot = QLabel("●"); dot.setStyleSheet(f"color:{ENTITY_META[et].color}; font-size:10px;")
+            nm = QLabel(ENTITY_META[et].label.split()[0])
+            nm.setStyleSheet(f"color:{theme.TEXT_MUTED}; font-family:{theme.FONT_MONO}; font-size:9px;")
+            tb.addWidget(dot); tb.addWidget(nm); tb.addSpacing(4)
         tb.addStretch()
-        # graph view controls (match the reference: LAYOUT / FIT / PAN / SELECT)
-        btn_layout = QPushButton("LAYOUT"); btn_layout.setToolTip("Re-run the force layout")
-        btn_layout.clicked.connect(lambda: self._graph_view.auto_layout())
-        btn_fit = QPushButton("⊕ FIT"); btn_fit.setToolTip("Fit the graph to view")
-        btn_fit.clicked.connect(lambda: self._graph_view.fit())
-        self._btn_pan = QPushButton("✥ PAN"); self._btn_pan.setCheckable(True); self._btn_pan.setChecked(True)
-        self._btn_pan.setToolTip("Drag to pan the canvas")
-        self._btn_pan.clicked.connect(lambda: self._set_graph_mode("pan"))
-        self._btn_select = QPushButton("⬚ SELECT"); self._btn_select.setCheckable(True)
-        self._btn_select.setToolTip("Rubber-band select nodes")
-        self._btn_select.clicked.connect(lambda: self._set_graph_mode("select"))
+
+        # view controls — compact, tooltipped, never truncated
+        btn_layout = self._gtool("LAYOUT", "Re-run the force layout",
+                                 lambda: self._graph_view.auto_layout())
+        btn_fit = self._gtool("FIT", "Fit the graph to view",
+                              lambda: self._graph_view.fit())
+        self._btn_pan = self._gtool("PAN", "Drag to pan the canvas",
+                                    lambda: self._set_graph_mode("pan"), checkable=True)
+        self._btn_pan.setChecked(True)
+        self._btn_select = self._gtool("SELECT", "Rubber-band select nodes",
+                                       lambda: self._set_graph_mode("select"), checkable=True)
         mode_grp = QButtonGroup(self); mode_grp.setExclusive(True)
         mode_grp.addButton(self._btn_pan); mode_grp.addButton(self._btn_select)
-        # operational controls
-        self._btn_relations = QPushButton("Relations"); self._btn_relations.setCheckable(True)
-        self._btn_relations.setToolTip("Label every edge with the relationship it represents")
+        self._btn_expand = self._gtool("⛶ EXPAND", "Expand the graph to fill the window",
+                                       self._toggle_graph_max, checkable=True)
+        btn_more = self._gtool("⋯ MORE", "More graph tools & exports", self._graph_more_menu)
+        # Relations / Google live in the MORE menu (kept as objects for wiring).
+        self._btn_relations = QPushButton(); self._btn_relations.setCheckable(True)
         self._btn_relations.toggled.connect(self._graph_view_set_relations)
-        self._btn_google = QPushButton("GOOGLE COMPARE"); self._btn_google.setCheckable(True)
+        self._btn_google = QPushButton(); self._btn_google.setCheckable(True)
         self._btn_google.clicked.connect(self._toggle_google)
-        self._btn_pause = QPushButton("⏸  PAUSE"); self._btn_pause.setObjectName("pauseBtn")
-        self._btn_pause.setToolTip("Pause / resume outgoing requests")
-        self._btn_pause.clicked.connect(self._toggle_pause)
-        self._btn_stop = QPushButton("⏹  STOP"); self._btn_stop.setObjectName("stopBtn")
-        self._btn_stop.setToolTip("Stop the scan — halt all outgoing requests")
-        self._btn_stop.clicked.connect(self._on_stop)
-        btn_hist = QPushButton("History"); btn_hist.clicked.connect(self._show_history)
-        btn_summary = QPushButton("Summary"); btn_summary.setObjectName("primary")
-        btn_summary.clicked.connect(self._show_summary)
-        btn_export = QPushButton("Export ▾"); btn_export.clicked.connect(self._export_menu)
-        sep = QLabel("│"); sep.setStyleSheet(f"color:{theme.BORDER_HI};")
-        for b in (btn_layout, btn_fit, self._btn_pan, self._btn_select, sep,
-                  self._btn_relations, self._btn_google, self._btn_pause, self._btn_stop,
-                  btn_hist, btn_summary, btn_export):
+        for b in (btn_layout, btn_fit, self._btn_pan, self._btn_select,
+                  self._btn_expand, btn_more):
             tb.addWidget(b)
         v.addLayout(tb)
 
-        hint = QLabel("Click a node to trace its exposure path from the seed · "
-                      "click a primary node to isolate or centralise it · "
-                      "node size grows with risk and connectivity")
+        hint = QLabel("Click a node to trace its exposure path · click a primary node "
+                      "to isolate / centralise it · drag to pan, scroll to zoom")
         hint.setStyleSheet(f"color:{theme.TEXT_FAINT}; font-family:{theme.FONT_MONO};"
                            " font-size:9px;")
         v.addWidget(hint)
@@ -274,19 +267,23 @@ class MainWindow(QMainWindow):
     # ============================================================== icon rail
     def _build_icon_rail(self) -> None:
         rail = IconRail()
-        rail.add_button("▦", "Overview — fit the graph", self._rail_overview).setChecked(True)
-        rail.add_button("⬡", "Entity graph", self._rail_graph)
-        rail.add_button("▤", "Intelligence summary", lambda: self._rail_tab("_summary"))
-        rail.add_button("◈", "Attack surface risk", lambda: self._rail_tab("_risk"))
-        rail.add_button("◎", "Entity detail", lambda: self._rail_tab("_detail"))
-        rail.add_button("◷", "Discovery timeline", lambda: self._rail_tab("_timeline"))
-        rail.add_button("⧉", "Google comparison", self._rail_google)
+        rail.add_button("▦", "OVERVIEW", self._rail_overview).setChecked(True)
+        rail.add_button("⬡", "ENTITY GRAPH", self._rail_graph)
+        rail.add_button("▤", "INTEL SUMMARY", lambda: self._rail_tab("_summary"))
+        rail.add_button("◈", "ATTACK RISK", lambda: self._rail_tab("_risk"))
+        rail.add_button("◎", "ENTITY DETAIL", lambda: self._rail_tab("_detail"))
+        rail.add_button("◷", "TIMELINE", lambda: self._rail_tab("_timeline"))
+        rail.add_button("⧉", "GOOGLE COMPARE", self._rail_google)
         rail.add_spacer()
-        rail.add_button("⚿", "API keys", self._open_keys, checkable=False)
+        rail.add_button("⚿", "API KEYS", self._open_keys, checkable=False)
+        rail.add_button("⚙", "CONFIG", self._open_keys, checkable=False)
+        self._rail = rail
         dock = QDockWidget("", self); dock.setObjectName("dock_rail")
         dock.setTitleBarWidget(QWidget())
         dock.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
-        dock.setFixedWidth(52); dock.setWidget(rail)
+        dock.setWidget(rail)
+        rail.width_changed.connect(lambda w: dock.setFixedWidth(w))
+        dock.setFixedWidth(54)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)
         self._rail_dock = dock
 
@@ -336,9 +333,11 @@ class MainWindow(QMainWindow):
         split = QSplitter(Qt.Orientation.Vertical)
         for w in (self._input_seed, self._entity_types, self._depth, self._live_feed):
             split.addWidget(w)
-        split.setSizes([90, 320, 150, 240])
+        split.setSizes([96, 300, 160, 260])
+        split.setStretchFactor(1, 1)   # entity types absorbs slack
+        split.setStretchFactor(3, 2)   # live feed grows most
         intel = self._add_dock("INTELLIGENCE", split,
-                               Qt.DockWidgetArea.LeftDockWidgetArea, 300)
+                               Qt.DockWidgetArea.LeftDockWidgetArea, 312)
         # Keep the icon rail pinned to the far left, intel panel to its right.
         if getattr(self, "_rail_dock", None) is not None:
             self.splitDockWidget(self._rail_dock, intel, Qt.Orientation.Horizontal)
@@ -352,8 +351,8 @@ class MainWindow(QMainWindow):
         split = QSplitter(Qt.Orientation.Vertical)
         for w in (self._modules, self._pivot_q, self._recent):
             split.addWidget(w)
-        split.setSizes([340, 260, 200])
-        self._add_dock("OPERATIONS", split, Qt.DockWidgetArea.RightDockWidgetArea, 340)
+        split.setSizes([340, 260, 220])
+        self._add_dock("OPERATIONS", split, Qt.DockWidgetArea.RightDockWidgetArea, 366)
 
     # ============================================================ bottom dock
     def _build_bottom_dock(self) -> None:
@@ -364,10 +363,12 @@ class MainWindow(QMainWindow):
         self._detail = EntityDetailPanel(self._graph)
         self._detail.relation_clicked.connect(self._focus_entity)
         self._timeline = self._build_timeline()
+        self._dorks = DorksPanel()
         tabs.addTab(self._summary, "INTELLIGENCE SUMMARY")
         tabs.addTab(self._risk, "ATTACK SURFACE RISK")
         tabs.addTab(self._detail, "ENTITY DETAIL")
         tabs.addTab(self._timeline, "TIMELINE")
+        tabs.addTab(self._dorks, "GOOGLE DORKS")
         # Show every tab title in full — never elide or cram them.
         tabs.setDocumentMode(True)
         tb = tabs.tabBar()
@@ -387,8 +388,9 @@ class MainWindow(QMainWindow):
         dock = QDockWidget(title, self)
         dock.setObjectName(f"dock_{title}")
         dock.setWidget(widget)
-        dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable |
-                         QDockWidget.DockWidgetFeature.DockWidgetFloatable)
+        # Fixed in place — no float/close buttons (the graph's EXPAND covers the
+        # "need more room" case). Panels stay resizable via the splitters.
+        dock.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
         dock.setStyleSheet(
             f"QDockWidget {{ color:{theme.ACCENT_TEAL}; font-family:{theme.FONT_MONO};"
             "font-size:10px; titlebar-close-icon:none; }}"
@@ -444,14 +446,25 @@ class MainWindow(QMainWindow):
         self._bridge.stats.connect(self._on_stats)
         self._bridge.log.connect(self._live_feed.append)
         self._bridge.state.connect(self._on_state)
+        self._bridge.dork_found.connect(self._on_dork_found)
 
     def start_scan(self) -> None:
         loop = asyncio.get_event_loop()
         seed_type = EntityType.DOMAIN
+        if self._gate.dork_scan:
+            self._dorks.set_status_running()
         self._engine_task = loop.create_task(
             self._engine.run(self._gate.target, seed_type,
                              active_enabled=self._gate.active_scan,
+                             dork_enabled=self._gate.dork_scan,
                              max_depth=self._settings.max_depth))
+
+    def _on_dork_found(self, payload: dict) -> None:
+        self._dorks.add_dork(payload)
+        # a fresh dork with hits nudges the tab title (light-touch attention cue)
+        if payload.get("hits"):
+            self._bottom_tabs.setTabText(
+                self._bottom_tabs.indexOf(self._dorks), "GOOGLE DORKS ●")
 
     # -- event handlers -----------------------------------------------------
     def _on_entity_added(self, entity) -> None:
@@ -548,6 +561,8 @@ class MainWindow(QMainWindow):
         self._graph_view.clear_all()
         self._live_feed.clear()
         self._recent.clear()
+        self._dorks.clear()
+        self._bottom_tabs.setTabText(self._bottom_tabs.indexOf(self._dorks), "GOOGLE DORKS")
         self._detail.clear()
         self._timeline_list.clear()
         self._entity_types.reset_filter()
@@ -588,6 +603,13 @@ class MainWindow(QMainWindow):
                                              self._engine.rate.total_requests)
                 self._last_findings = self._risk.refresh()
                 self._google.update_recon(len(self._last_findings))
+                # Keep the young graph framed as it grows, then leave the user's
+                # zoom/pan alone once it's established.
+                n = len(self._graph)
+                if (not self._graph_view._isolated_key and n <= 45
+                        and n != getattr(self, "_last_fit_n", -1)):
+                    self._last_fit_n = n
+                    self._graph_view.fit()
             # The pivot queue changes as work is dequeued even with no new
             # entities, so it updates every tick (internally change-gated).
             self._pivot_q.update_queue(self._engine.pending_list())
@@ -624,6 +646,41 @@ class MainWindow(QMainWindow):
         t["sources"].setText(f"{avail} CONNECTED")
 
     # -- interactions -------------------------------------------------------
+    def _gtool(self, text: str, tip: str, slot, *, checkable: bool = False) -> QPushButton:
+        b = QPushButton(text); b.setObjectName("graphTool"); b.setToolTip(tip)
+        b.setCheckable(checkable)
+        b.clicked.connect(lambda: slot())
+        return b
+
+    def _graph_more_menu(self) -> None:
+        m = QMenu(self)
+        a_rel = m.addAction("Show edge relations")
+        a_rel.setCheckable(True); a_rel.setChecked(self._btn_relations.isChecked())
+        a_rel.toggled.connect(self._btn_relations.setChecked)
+        a_g = m.addAction("Google comparison view")
+        a_g.setCheckable(True); a_g.setChecked(self._btn_google.isChecked())
+        a_g.toggled.connect(lambda on: (self._btn_google.setChecked(on), self._toggle_google()))
+        m.addSeparator()
+        m.addAction("Summary report…", self._show_summary)
+        m.addAction("Scan history…", self._show_history)
+        exp = m.addMenu("Export results")
+        exp.addAction("JSON", self._export_json)
+        exp.addAction("HTML report", self._export_html)
+        exp.addAction("PDF report", self._export_pdf)
+        m.exec(self.cursor().pos())
+
+    def _toggle_graph_max(self) -> None:
+        """Expand the graph to fill the window (hide the side/bottom docks) and
+        restore it — the graph is where space matters most when the map is busy."""
+        want_max = self._btn_expand.isChecked()
+        for d in self.findChildren(QDockWidget):
+            if d is not self._rail_dock:      # keep the nav rail available
+                d.setVisible(not want_max)
+        if want_max:
+            self.statusBar().showMessage(
+                "Graph expanded — press EXPAND again to restore the panels.", 4000)
+        QTimer.singleShot(60, self._graph_view.fit)
+
     def _set_graph_mode(self, mode: str) -> None:
         from PyQt6.QtWidgets import QGraphicsView
         if mode == "select":

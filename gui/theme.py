@@ -107,6 +107,31 @@ def stylesheet() -> str:
         border: none; border-radius: 5px; font-size: 12px; font-weight: 700; }}
     QPushButton#winClose:hover {{ background: #c0392b; color: #ffffff; }}
 
+    /* --- authorization gate --- */
+    QLabel#gateShield {{ color: {ACCENT}; font-size: 46px; }}
+    QFrame#gateBox {{ background: {BG_PANEL}; border: 1px solid {BORDER};
+        border-radius: 6px; }}
+    QFrame#gateBox:hover {{ border-color: {ACCENT_DIM}; }}
+    QFrame#gateWarn {{ background: #1a0d0f; border: 1px solid #4a1e22;
+        border-radius: 5px; }}
+    QLabel#gateWarnText {{ color: {ERRORC}; font-family: {FONT_MONO};
+        font-size: 10px; font-weight: 700; letter-spacing: 1px; }}
+
+    /* --- API keys manager cards --- */
+    QFrame#keyCard {{ background: {BG_PANEL}; border: 1px solid {BORDER};
+        border-radius: 7px; }}
+    QFrame#keyCard:hover {{ border-color: {BORDER_HI}; }}
+    QLabel#keyName {{ color: {TEXT_BRIGHT}; font-family: {FONT_MONO};
+        font-size: 13px; font-weight: 700; }}
+    QLabel#keyDesc {{ color: {TEXT_MUTED}; font-family: {FONT_UI}; font-size: 10px; }}
+    QLabel#keyEnv {{ color: {TEXT_FAINT}; font-family: {FONT_MONO}; font-size: 9px; }}
+    QLabel#keyBadgeUnset {{ color: {ERRORC}; background: #2a1113;
+        border: 1px solid #4a1e22; border-radius: 3px; padding: 2px 8px;
+        font-family: {FONT_MONO}; font-size: 8px; font-weight: 800; letter-spacing: 1px; }}
+    QLabel#keyBadgeSet {{ color: {ACCENT}; background: #0d2a1c;
+        border: 1px solid {ACCENT_DIM}; border-radius: 3px; padding: 2px 8px;
+        font-family: {FONT_MONO}; font-size: 8px; font-weight: 800; letter-spacing: 1px; }}
+
     /* --- frameless dialogs --- */
     QFrame#dlgFrame {{ background: {BG_DEEP}; border: 1px solid {BORDER_HI}; }}
     QFrame#dlgTitle {{ background: {BG_PANEL}; border-bottom: 1px solid {BORDER}; }}
@@ -171,6 +196,12 @@ def stylesheet() -> str:
     QPushButton#primary {{ background: #0d2a1c; color: {ACCENT};
                            border: 1px solid {ACCENT_DIM}; font-weight: 700; }}
     QPushButton#primary:hover {{ background: #123a26; }}
+    QPushButton#graphTool {{ background: {BG_PANEL_HI}; color: {TEXT};
+        border: 1px solid {BORDER_HI}; border-radius: 4px; padding: 5px 11px;
+        font-family: {FONT_MONO}; font-size: 10px; font-weight: 700; letter-spacing: 1px; }}
+    QPushButton#graphTool:hover {{ color: {TEXT_BRIGHT}; border-color: {ACCENT_TEAL}; }}
+    QPushButton#graphTool:checked {{ background: #0d2a1c; color: {ACCENT};
+        border-color: {ACCENT}; }}
     QPushButton#pauseBtn {{ color: {QUEUED}; border-color: #4a3a1a; font-weight: 700; }}
     QPushButton#pauseBtn:hover {{ border-color: {QUEUED}; background: #241c0a; }}
     QPushButton#stopBtn {{ color: {ERRORC}; border-color: #4a1e22; font-weight: 700; }}
@@ -216,14 +247,16 @@ def stylesheet() -> str:
     QTabBar::tab:selected {{ color: {ACCENT}; background: {BG_PANEL};
                     border: 1px solid {BORDER}; border-bottom: 2px solid {ACCENT}; }}
 
-    /* --- left icon rail --- */
+    /* --- left icon rail (collapsible) --- */
     QFrame#iconRail {{ background: {BG_PANEL}; border-right: 1px solid {BORDER}; }}
-    QPushButton#railBtn {{ background: transparent; color: {TEXT_MUTED};
-        border: none; border-left: 2px solid transparent; border-radius: 0px;
-        font-size: 17px; padding: 0px; }}
-    QPushButton#railBtn:hover {{ color: {ACCENT_TEAL}; background: {BG_PANEL_HI}; }}
-    QPushButton#railBtn:checked {{ color: {ACCENT}; background: #0d1f17;
-        border-left: 2px solid {ACCENT}; }}
+    QPushButton#railToggle {{ background: transparent; color: {ACCENT_TEAL};
+        border: none; text-align: left; padding-left: 18px;
+        font-family: {FONT_MONO}; font-size: 13px; font-weight: 700; letter-spacing: 1px; }}
+    QPushButton#railToggle:hover {{ color: {ACCENT}; }}
+    QPushButton#railBtn {{ background: transparent; border: none;
+        border-left: 2px solid transparent; border-radius: 0px; text-align: left; }}
+    QPushButton#railBtn:hover {{ background: {BG_PANEL_HI}; }}
+    QPushButton#railBtn:checked {{ background: #0d1f17; border-left: 2px solid {ACCENT}; }}
 
     /* --- sub-header (authorised scope strip) --- */
     QFrame#subHeader {{ background: {BG_PANEL}; border-bottom: 1px solid {BORDER}; }}

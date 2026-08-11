@@ -79,6 +79,7 @@ class PivotEngine:
         self.max_depth = int(getattr(settings, "max_depth", Depth.DEEP))
         self.workers = int(getattr(settings, "workers", 24))
         self.active_enabled = False
+        self.dork_enabled = False
         self.seed_target = ""
 
         self.rate = RateLimiter(int(getattr(settings, "rate_per_min", 1250)))
@@ -129,10 +130,11 @@ class PivotEngine:
 
     # ------------------------------------------------------------- public API
     async def run(self, seed_value: str, seed_type: EntityType,
-                  *, active_enabled: bool = False,
+                  *, active_enabled: bool = False, dork_enabled: bool = False,
                   max_depth: Optional[int] = None) -> None:
         """Run a full scan to completion (or until :meth:`stop`)."""
         self.active_enabled = active_enabled
+        self.dork_enabled = dork_enabled
         self.seed_target = seed_value
         if max_depth is not None:
             self.max_depth = int(max_depth)
@@ -221,6 +223,8 @@ class PivotEngine:
                 continue
             if t.active and not self.active_enabled:
                 continue  # active module, active scanning not confirmed
+            if t.opt_in and not self.dork_enabled:
+                continue  # opt-in module (e.g. Google dorks) not enabled at launch
             pk = f"{entity.key}|{t.name}"
             if pk in self._pending:
                 continue
@@ -270,7 +274,8 @@ class PivotEngine:
         try:
             await self.rate.acquire(transform.name, transform.request_weight)
             ctx = TransformContext(settings=self.settings,
-                                   seed_target=self.seed_target, log=self._log)
+                                   seed_target=self.seed_target, log=self._log,
+                                   emit=self._emit)
             coro = transform.run(entity, ctx)
             emitted = await asyncio.wait_for(coro, timeout=transform.timeout)
             emitted = emitted or []

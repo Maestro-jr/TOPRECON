@@ -32,6 +32,10 @@ def build_registry() -> TransformRegistry:
     from .shodan_tool import ShodanTransform
     reg.register(ShodanTransform())
 
+    # --- Google dorks (opt-in, passive) ---
+    from .dork_tool import GoogleDorkTransform
+    reg.register(GoogleDorkTransform())
+
     # --- Remaining modules (registered as they are wired in) ---
     try:
         from . import extra_modules

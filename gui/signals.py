@@ -23,6 +23,7 @@ class EngineBridge(QObject):
     stats          = pyqtSignal(dict)
     log            = pyqtSignal(dict)             # {ts,text,level}
     state          = pyqtSignal(str, dict)        # state, stats
+    dork_found     = pyqtSignal(dict)             # a severity-tagged dork result
 
     def dispatch(self, ev: Event) -> None:
         k = ev.kind
@@ -42,3 +43,5 @@ class EngineBridge(QObject):
             self.log.emit({"ts": ev.ts, "text": ev.text, "level": ev.level})
         elif k == EventType.STATE:
             self.state.emit(ev.text, ev.payload)
+        elif k == EventType.DORK:
+            self.dork_found.emit(ev.payload)

@@ -67,11 +67,14 @@ class TransformContext:
     """Runtime context handed to a transform's ``run``.
 
     Gives a transform read access to config/keys and the emit-child helper so it
-    can attach depth + provenance without knowing engine internals.
+    can attach depth + provenance without knowing engine internals. ``emit`` is
+    an optional raw-event channel for transforms (e.g. Google dorks) that stream
+    typed results straight to the UI rather than folding them into the graph.
     """
     settings: Any
     seed_target: str
     log: Callable[[str], None]
+    emit: Optional[Callable[[Any], None]] = None
 
     def child(self, etype: EntityType, value: str, *, source: str,
               depth: int, **data: Any) -> Entity:
@@ -93,6 +96,7 @@ class Transform(abc.ABC):
     input_types: tuple[EntityType, ...] = ()
     output_types: tuple[EntityType, ...] = ()
     active: bool = False          # True = directly touches the target
+    opt_in: bool = False          # True = only runs when explicitly enabled at launch
     needs_key: str = ""           # settings key that must be present, "" if none
     requires_bin: str = ""        # external binary that must be on PATH, "" if none
     timeout: float = 30.0
