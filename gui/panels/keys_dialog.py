@@ -1,10 +1,9 @@
-"""
-API Keys manager — enter and persist the optional keys that unlock key-gated
-sources. Saves to ``config/.env`` and applies to the running session, then the
-caller refreshes module availability so newly-keyed modules light up live.
+"""API keys manager.
 
-Each source is a card: an icon chip, name + what it unlocks, a SET / NOT SET
-badge, its env-var name, and a (hidden) input revealed with "Show keys".
+Enter and persist the optional keys that unlock key-gated sources. Saves to
+``config/.env`` and applies to the running session, then the caller refreshes
+module availability so newly-keyed modules light up live. House style: flat rows
+with a status dot, no cards and no badge pills.
 """
 
 from __future__ import annotations
@@ -14,122 +13,108 @@ from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QScrollArea, QVBoxLayout, QWidget, QFrame)
 
 from gui import theme
+from gui import uikit as uik
+from gui import brand_icons
 from gui.widgets.dialog import FramelessDialog
 
-# source id → (display name, what a key unlocks, chip glyph, chip colour).
+# source id -> (display name, what a key unlocks). Each row is marked with the
+# service's own brand glyph (see gui/brand_icons.py).
 KEY_SOURCES = [
-    ("shodan",        "Shodan",            "Open ports, services, banners, CVEs",     "◉", "#e74c3c"),
-    ("virustotal",    "VirusTotal",        "IP / domain reputation & associations",   "∑", "#3aa0ff"),
-    ("hibp",          "Have I Been Pwned", "Breaches affecting the org domain",        "H", "#b06aff"),
-    ("hunter",        "Hunter.io",         "Org email addresses & patterns",           "⟐", "#ff8c42"),
-    ("github",        "GitHub Token",      "Code search for exposed secrets / configs","⌥", "#d6dde6"),
-    ("urlscan",       "URLScan.io",        "Lookalike / suspicious URL scans",         "⊙", "#4dd0e1"),
-    ("censys_id",     "Censys API ID",     "Hosts, services, certificates",            "⬡", "#f0a020"),
-    ("censys_secret", "Censys API Secret", "Paired with the Censys API ID",            "⬡", "#f0a020"),
-    ("zoomeye",       "ZoomEye",           "Alternative host / service source",        "◎", "#2fe0b0"),
-    ("builtwith",     "BuiltWith",         "Domain technology stack",                  "▤", "#7c9aff"),
-    ("dehashed",      "DeHashed",          "Exposed credential data",                  "◈", "#ff4d5e"),
-    ("leakix",        "LeakIX",            "Exposed services & leaks",                 "◇", "#ff6ec7"),
-    ("checkphish",    "CheckPhish",        "Phishing verdict on lookalike domains",    "⚠", "#e3c341"),
-    ("abuseipdb",     "AbuseIPDB",         "IP abuse reports",                         "⛨", "#ff8a3c"),
-    ("otx",           "AlienVault OTX",    "Threat-intel pulses on IPs / domains",     "◐", "#3fd07f"),
-    ("google_cse",    "Google CSE Key",    "Google Compare view search",               "G", "#3aa0ff"),
-    ("google_cx",     "Google CSE CX",     "Google Compare search-engine id",          "G", "#3aa0ff"),
+    ("shodan",        "Shodan",            "Open ports, services, banners, CVEs"),
+    ("virustotal",    "VirusTotal",        "IP and domain reputation and associations"),
+    ("hibp",          "Have I Been Pwned", "Breaches affecting the org domain"),
+    ("hunter",        "Hunter.io",         "Org email addresses and patterns"),
+    ("github",        "GitHub token",      "Code search for exposed secrets and configs"),
+    ("urlscan",       "URLScan.io",        "Lookalike and suspicious URL scans"),
+    ("censys_id",     "Censys API ID",     "Hosts, services, certificates"),
+    ("censys_secret", "Censys API secret", "Paired with the Censys API ID"),
+    ("zoomeye",       "ZoomEye",           "Alternative host and service source"),
+    ("builtwith",     "BuiltWith",         "Domain technology stack"),
+    ("dehashed",      "DeHashed",          "Exposed credential data"),
+    ("leakix",        "LeakIX",            "Exposed services and leaks"),
+    ("checkphish",    "CheckPhish",        "Phishing verdict on lookalike domains"),
+    ("abuseipdb",     "AbuseIPDB",         "IP abuse reports"),
+    ("otx",           "AlienVault OTX",    "Threat-intel pulses on IPs and domains"),
+    ("google_cse",    "Google CSE key",    "Google dorks and the comparison view"),
+    ("google_cx",     "Google CSE CX",     "Google custom-search engine id"),
+    ("anthropic",     "Anthropic (Claude)", "AI triage, next-step advice and reports"),
 ]
 
 
-class _KeyCard(QFrame):
-    def __init__(self, kid, name, unlocks, glyph, colour, env_name, initial):
+class _KeyRow(QFrame):
+    def __init__(self, kid, name, unlocks, env_name, initial):
         super().__init__()
-        self.setObjectName("keyCard")
         self.kid = kid
-        h = QHBoxLayout(self); h.setContentsMargins(12, 10, 12, 10); h.setSpacing(12)
-
-        chip = QLabel(glyph); chip.setFixedSize(34, 34)
-        chip.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        chip.setStyleSheet(
-            f"background:{colour}22; color:{colour}; border:1px solid {colour}66;"
-            "border-radius:8px; font-size:16px; font-weight:700;")
-        h.addWidget(chip)
-
+        h = QHBoxLayout(self); h.setContentsMargins(0, 4, 0, 4); h.setSpacing(12)
+        ico = QLabel(); ico.setFixedWidth(26)
+        ico.setPixmap(brand_icons.logo_pixmap(kid, 20))
+        ico.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        h.addWidget(ico, 0, Qt.AlignmentFlag.AlignVCenter)
         col = QVBoxLayout(); col.setSpacing(1)
-        name_l = QLabel(name); name_l.setObjectName("keyName")
-        desc_l = QLabel(unlocks); desc_l.setObjectName("keyDesc")
-        col.addWidget(name_l); col.addWidget(desc_l)
+        col.addWidget(uik.value(name))
+        col.addWidget(uik.caption(unlocks, theme.TEXT_FAINT))
         h.addLayout(col, 1)
-
-        self.badge = QLabel("SET" if initial else "NOT SET")
-        self.badge.setObjectName("keyBadgeSet" if initial else "keyBadgeUnset")
-        self.badge.setFixedWidth(58); self.badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        h.addWidget(self.badge)
-        env_l = QLabel(env_name); env_l.setObjectName("keyEnv")
-        env_l.setFixedWidth(112)
-        h.addWidget(env_l)
-
+        env = uik.caption(env_name, theme.TEXT_FAINT); env.setFixedWidth(150)
+        h.addWidget(env)
         self.field = QLineEdit(initial)
         self.field.setEchoMode(QLineEdit.EchoMode.Password)
-        self.field.setPlaceholderText("paste key…")
-        self.field.setFixedWidth(140)
-        self.field.textChanged.connect(self._refresh_badge)
+        self.field.setPlaceholderText("paste key")
+        self.field.setFixedWidth(170)
         h.addWidget(self.field)
-
-    def _refresh_badge(self, txt: str) -> None:
-        has = bool(txt.strip())
-        self.badge.setText("SET" if has else "NOT SET")
-        self.badge.setObjectName("keyBadgeSet" if has else "keyBadgeUnset")
-        self.badge.style().unpolish(self.badge); self.badge.style().polish(self.badge)
 
 
 class ApiKeysDialog(FramelessDialog):
     def __init__(self, settings, parent=None):
-        super().__init__(parent, title="TOP RECON — API Keys Manager", width=720, height=680)
+        super().__init__(parent, title="TOP RECON, API keys", width=760, height=680)
         self._settings = settings
-        self._cards: list[_KeyCard] = []
+        self._rows: list[_KeyRow] = []
         self._build()
 
     def _build(self) -> None:
-        intro = QLabel(
-            "Every key is optional. A source with no key shows “Needs Key” and is "
-            "skipped — the rest of the engine runs regardless. Keys are saved to "
-            "config/.env (git-ignored) and applied to this session immediately.")
+        self.body.addWidget(uik.title("API keys"))
+        intro = uik.caption(
+            "Every key is optional. A source with no key shows 'Needs key' and is "
+            "skipped; the rest of the engine runs regardless. Keys are saved to "
+            "config/.env (git-ignored) and applied to this session immediately.",
+            theme.TEXT_FAINT)
         intro.setWordWrap(True)
-        intro.setStyleSheet(f"color:{theme.TEXT_MUTED}; font-family:{theme.FONT_UI};"
-                            " font-size:11px;")
         self.body.addWidget(intro)
 
         from config.settings import KEY_ENV
         scroll = QScrollArea(); scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        host = QWidget(); host.setStyleSheet("background:transparent;")
-        col = QVBoxLayout(host); col.setSpacing(8); col.setContentsMargins(2, 4, 8, 4)
-        for kid, name, unlocks, glyph, colour in KEY_SOURCES:
+        host = QWidget()
+        col = QVBoxLayout(host); col.setSpacing(4); col.setContentsMargins(0, 4, 8, 4)
+        for i, (kid, name, unlocks) in enumerate(KEY_SOURCES):
             env_name = KEY_ENV.get(kid, kid.upper())
-            card = _KeyCard(kid, name, unlocks, glyph, colour, env_name,
-                            self._settings.get_key(kid))
-            self._cards.append(card)
-            col.addWidget(card)
+            row = _KeyRow(kid, name, unlocks, env_name, self._settings.get_key(kid))
+            self._rows.append(row)
+            col.addWidget(row)
+            if i < len(KEY_SOURCES) - 1:
+                rule = QFrame(); rule.setFixedHeight(1)
+                rule.setStyleSheet(f"background:{theme.BORDER};")
+                col.addWidget(rule)
         col.addStretch()
-        scroll.setWidget(host)
+        scroll.setWidget(host); uik.see_through(scroll)
         self.body.addWidget(scroll, 1)
 
-        show = QPushButton("👁  Show keys"); show.setCheckable(True)
+        show = QPushButton("Show keys"); show.setCheckable(True)
         show.toggled.connect(self._toggle_echo)
         row = QHBoxLayout(); row.addWidget(show); row.addStretch()
         cancel = QPushButton("Cancel"); cancel.clicked.connect(self.reject)
-        save = QPushButton("💾  Save keys"); save.setObjectName("primary")
+        save = QPushButton("Save keys"); save.setObjectName("primary")
         save.clicked.connect(self._save)
         row.addWidget(cancel); row.addWidget(save)
         self.body.addLayout(row)
 
     def _toggle_echo(self, show: bool) -> None:
         mode = QLineEdit.EchoMode.Normal if show else QLineEdit.EchoMode.Password
-        for c in self._cards:
-            c.field.setEchoMode(mode)
+        for r in self._rows:
+            r.field.setEchoMode(mode)
 
     def _save(self) -> None:
-        values = {c.kid: c.field.text().strip() for c in self._cards}
+        values = {r.kid: r.field.text().strip() for r in self._rows}
         try:
             self._settings.persist_keys(values)
-        except Exception:  # noqa: BLE001 — a write failure must not crash the app
+        except Exception:  # noqa: BLE001, a write failure must not crash the app
             pass
         self.accept()

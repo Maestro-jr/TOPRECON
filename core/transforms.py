@@ -1,5 +1,5 @@
 """
-TOP RECON — Transform base + registry.
+TOP RECON, Transform base + registry.
 
 A TRANSFORM is a tool wrapper: it declares the entity types it consumes
 (``input_types``) and the types it can emit (``output_types``), plus whether it
@@ -81,12 +81,22 @@ class TransformContext:
         return Entity(etype=etype, value=value, depth=depth,
                       sources={source}, data=dict(data))
 
+    def in_scope(self, host: str) -> bool:
+        """True if *host* is within the authorized scope (see :mod:`core.scope`)."""
+        from core.scope import in_scope
+        return in_scope(host)
+
+    def add_scope(self, apex: str) -> None:
+        """Authorize an apex (e.g. an app's first-party domain) for pivoting."""
+        from core.scope import add_scope
+        add_scope(apex)
+
 
 class Transform(abc.ABC):
     """Base class for every tool wrapper.
 
     Subclasses set the class attributes and implement :meth:`run`. They must not
-    raise for expected conditions (missing key/tool) — return ``[]`` and set an
+    raise for expected conditions (missing key/tool), return ``[]`` and set an
     appropriate availability via :meth:`availability`.
     """
 

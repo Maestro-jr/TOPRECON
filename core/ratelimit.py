@@ -1,5 +1,5 @@
 """
-TOP RECON — rate limiting.
+TOP RECON, rate limiting.
 
 Two layers: a global requests/min cap (shown in the footer) and per-source
 token buckets so a single API isn't hammered past its quota. Async-native.

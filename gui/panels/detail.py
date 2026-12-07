@@ -19,7 +19,7 @@ class EntityDetailPanel(Panel):
     relation_clicked = pyqtSignal(str)   # entity key
 
     def __init__(self, graph_model, parent=None):
-        super().__init__("Entity Detail", parent=parent)
+        super().__init__("Entity detail", parent=parent, scrollable=True)
         self._model = graph_model
         self._key: Optional[str] = None
 
@@ -36,12 +36,12 @@ class EntityDetailPanel(Panel):
         self._risk.setStyleSheet(f"color:{theme.ERRORC}; font-family:{theme.FONT_MONO}; font-size:10px;")
         self.body.addWidget(self._risk)
 
-        al = QLabel("ATTRIBUTES"); al.setObjectName("sectionLabel")
+        al = QLabel("Attributes"); al.setObjectName("sectionLabel")
         self.body.addWidget(al)
         self._attrs = QListWidget(); self._attrs.setMaximumHeight(190)
         self.body.addWidget(self._attrs)
 
-        rl = QLabel("RELATIONSHIPS"); rl.setObjectName("sectionLabel")
+        rl = QLabel("Relationships"); rl.setObjectName("sectionLabel")
         self.body.addWidget(rl)
         self._rels = QListWidget()
         self._rels.itemClicked.connect(self._on_rel)
@@ -65,9 +65,9 @@ class EntityDetailPanel(Panel):
         self._title.setStyleSheet(f"color:{meta.color}; font-family:{theme.FONT_MONO};"
                                   "font-size:14px; font-weight:700;")
         self._sub.setText(f"{meta.label}  ·  depth {ent.depth}  ·  "
-                          f"sources: {', '.join(sorted(ent.sources)) or '—'}")
+                          f"sources: {', '.join(sorted(ent.sources)) or '-'}")
         if ent.risk:
-            self._risk.setText(f"⚠ {ent.risk.upper()}: {ent.risk_reason}")
+            self._risk.setText(f"{ent.risk.capitalize()}: {ent.risk_reason}")
             self._risk.setStyleSheet(
                 f"color:{theme.SEV.get(ent.risk, theme.ERRORC)}; "
                 f"font-family:{theme.FONT_MONO}; font-size:10px;")
@@ -80,7 +80,7 @@ class EntityDetailPanel(Panel):
                 continue
             sv = str(v)
             if len(sv) > 90:
-                sv = sv[:88] + "…"
+                sv = sv[:88] + "..."
             it = QListWidgetItem(f"{k}: {sv}")
             it.setForeground(QColor(theme.TEXT))
             self._attrs.addItem(it)
@@ -90,7 +90,7 @@ class EntityDetailPanel(Panel):
         self._rels.clear()
         for other, direction, kind in self._model.neighbors(key):
             om = ENTITY_META[other.etype]
-            arrow = "→" if direction == "out" else "←"
+            arrow = "->" if direction == "out" else "<-"
             it = QListWidgetItem(f"{arrow} [{om.short}] {other.value}  ({kind})")
             it.setForeground(QColor(om.color))
             it.setData(Qt.ItemDataRole.UserRole, other.key)

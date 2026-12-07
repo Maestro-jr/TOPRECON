@@ -1,20 +1,20 @@
 """
-TOP RECON — the pivot engine ("hive mind").
+TOP RECON, the pivot engine ("hive mind").
 
 Drives the whole recon loop:
 
-  seed entity → every transform that accepts its type is queued → each run emits
-  child entities → children are deduped into the graph → each *new* child is
-  itself queued into its consuming transforms … until the depth cap is hit or
+  seed entity -> every transform that accepts its type is queued -> each run emits
+  child entities -> children are deduped into the graph -> each *new* child is
+  itself queued into its consuming transforms ... until the depth cap is hit or
   the queue drains.
 
 Design goals:
-  * GUI-agnostic — communicates only through an ``emit(Event)`` callback, so it
+  * GUI-agnostic, communicates only through an ``emit(Event)`` callback, so it
     is fully unit-testable without Qt.
-  * Non-blocking — an async worker pool with global + per-source rate limiting.
-  * Transparent metrics — entities, requests, success rate, depth reached,
+  * Non-blocking, an async worker pool with global + per-source rate limiting.
+  * Transparent metrics, entities, requests, success rate, depth reached,
     per-module hit counts and a live pivot queue.
-  * Safe by default — ACTIVE transforms (that touch the target) never run unless
+  * Safe by default, ACTIVE transforms (that touch the target) never run unless
     the operator explicitly enabled active scanning.
 """
 
@@ -131,11 +131,20 @@ class PivotEngine:
     # ------------------------------------------------------------- public API
     async def run(self, seed_value: str, seed_type: EntityType,
                   *, active_enabled: bool = False, dork_enabled: bool = False,
+                  scope_domains: Optional[list] = None,
                   max_depth: Optional[int] = None) -> None:
         """Run a full scan to completion (or until :meth:`stop`)."""
         self.active_enabled = active_enabled
         self.dork_enabled = dork_enabled
         self.seed_target = seed_value
+        # Authorized scope: the seed apex for a domain; the operator-declared org
+        # domains (if any) for an app, the app-recon layer adds first-party
+        # apexes it discovers so those, and only those, pivot into recon.
+        from core.scope import set_scope, apex_domain
+        if seed_type == EntityType.DOMAIN:
+            set_scope({apex_domain(seed_value)})
+        else:
+            set_scope({apex_domain(d) for d in (scope_domains or []) if d})
         if max_depth is not None:
             self.max_depth = int(max_depth)
         self._stop = False
@@ -144,7 +153,7 @@ class PivotEngine:
         self._pause_ev.set()
         self._started_at = time.monotonic()
         self.state = EngineState.RUNNING
-        self._log(f"Engine start — target scope: {seed_value}", level="info")
+        self._log(f"Engine start, target scope: {seed_value}", level="info")
         self._set_state()
 
         seed = Entity(etype=seed_type, value=seed_value, depth=Depth.SEED,
@@ -266,7 +275,7 @@ class PivotEngine:
         self._emit_module(mod)
         self._emit(Event(EventType.PIVOT_STARTED, entity=entity,
                          transform=transform.name))
-        self._log(f"Pivot: {entity.etype.value.title()} → {transform.display} "
+        self._log(f"Pivot: {entity.etype.value.title()} -> {transform.display} "
                   f"({entity.value})", level="pivot")
 
         emitted: list = []
@@ -355,7 +364,7 @@ class PivotEngine:
         self._emit_stats()
         self._set_state()
         self._log(
-            f"Scan complete — {len(self.graph)} entities, "
+            f"Scan complete, {len(self.graph)} entities, "
             f"{self.runs_total} transform runs.", level="info")
 
     # ---------------------------------------------------------------- emitters

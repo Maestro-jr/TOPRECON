@@ -1,7 +1,7 @@
 """
 Attack-surface risk analysis + MITRE ATT&CK reconnaissance mapping.
 
-Pure logic over the entity graph — categorizes findings into risk buckets with
+Pure logic over the entity graph, categorizes findings into risk buckets with
 severity, and annotates each category with the ATT&CK reconnaissance technique
 it maps to (for the educational/demo audience). No Qt.
 """
@@ -14,10 +14,12 @@ from typing import Iterable
 from .entities import Entity, EntityType
 
 
-# Category → (MITRE technique id, technique name).
+# Category -> (MITRE technique id, technique name).
 MITRE_RECON = {
     "Exposed sensitive port":     ("T1595.001", "Active Scanning: Scanning IP Blocks"),
     "Known CVE on service":       ("T1595.002", "Active Scanning: Vulnerability Scanning"),
+    "Known-exploited vulnerability": ("T1595.002", "Active Scanning: Vulnerability Scanning"),
+    "Vulnerability":              ("T1595.002", "Active Scanning: Vulnerability Scanning"),
     "Subdomain-takeover candidate": ("T1584.001", "Compromise Infrastructure: Domains"),
     "Expired / weak certificate": ("T1596.003", "Search Open Technical DBs: Digital Certs"),
     "Leaked secret in code":      ("T1552.001", "Unsecured Credentials: Credentials in Files"),
@@ -42,6 +44,7 @@ class Finding:
     detail: str
     mitre_id: str = ""
     mitre_name: str = ""
+    priority: float = 0.0     # exploitability score (KEV/EPSS/CVSS) for ranking
 
 
 _SEV_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -51,17 +54,26 @@ def analyze(entities: Iterable[Entity]) -> list[Finding]:
     findings: list[Finding] = []
     ents = list(entities)
 
-    def add(category: str, sev: str, e: Entity, detail: str) -> None:
+    def add(category: str, sev: str, e: Entity, detail: str,
+            priority: float = 0.0) -> None:
         m = MITRE_RECON.get(category, ("", ""))
-        findings.append(Finding(category, sev, e.key, e.value, detail, m[0], m[1]))
+        findings.append(Finding(category, sev, e.key, e.value, detail, m[0], m[1],
+                                priority))
 
     subdomain_count = 0
     for e in ents:
+        # Vulnerabilities (Nuclei / CVE correlation / testssl), ranked by the
+        # exploitability priority the enrichment layer computed.
+        if e.etype == EntityType.VULNERABILITY:
+            cat = ("Known-exploited vulnerability" if e.data.get("kev")
+                   else "Vulnerability")
+            add(cat, e.risk or "medium", e,
+                e.risk_reason or e.data.get("name", "Vulnerability"),
+                float(e.data.get("priority") or 0.0))
+            continue
         # Explicit per-entity risk set by transforms.
         if e.risk and e.etype == EntityType.PORT:
             add("Exposed sensitive port", e.risk, e, e.risk_reason)
-        elif e.risk and e.etype == EntityType.SERVICE and e.data.get("cves"):
-            add("Known CVE on service", "critical", e, e.risk_reason)
         elif e.etype == EntityType.DNS_RECORD and e.data.get("takeover_candidate"):
             add("Subdomain-takeover candidate", "high", e, e.risk_reason)
         elif e.risk and e.etype == EntityType.CERTIFICATE:
@@ -91,10 +103,10 @@ def analyze(entities: Iterable[Entity]) -> list[Finding]:
         if seed:
             findings.append(Finding(
                 "Large subdomain surface", "low", seed.key, seed.value,
-                f"{subdomain_count} subdomains — broad external attack surface.",
+                f"{subdomain_count} subdomains, broad external attack surface.",
                 *MITRE_RECON["Large subdomain surface"]))
 
-    findings.sort(key=lambda f: (_SEV_RANK.get(f.severity, 5), f.category))
+    findings.sort(key=lambda f: (_SEV_RANK.get(f.severity, 5), -f.priority, f.category))
     return findings
 
 

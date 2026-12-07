@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# TOP RECON launcher (Linux / macOS; also works in Git Bash on Windows).
+# Picks the first interpreter that actually runs and is Python 3, which skips
+# the Windows Store "python3" stub.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+for py in python3 python py; do
+  if command -v "$py" >/dev/null 2>&1 && \
+     "$py" -c "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)" >/dev/null 2>&1; then
+    exec "$py" "$here/cli.py" "$@"
+  fi
+done
+echo "TOP RECON: no Python 3 interpreter found on PATH." >&2
+exit 1

@@ -3,12 +3,12 @@ The remaining TOP RECON transform modules.
 
 Grouped by class:
   * Keyless HTTP APIs with real parsers (certspotter, anubis, wayback,
-    hackertarget, urlscan-search, xposedornot, robtex) — run out of the box.
+    hackertarget, urlscan-search, xposedornot, robtex), run out of the box.
   * Key-gated HTTP sources (VirusTotal, AbuseIPDB, HIBP, Censys, Hunter,
-    BuiltWith, GitHub code search, OTX, LeakIX, URLScan submit) — real when a
+    BuiltWith, GitHub code search, OTX, LeakIX, URLScan submit), real when a
     key is present, "Needs Key" otherwise.
   * Subprocess binaries (amass, sublist3r, dnstwist, httpx, nmap, whatweb,
-    theHarvester, gitleaks, s3scanner) — real when the tool is on PATH,
+    theHarvester, gitleaks, s3scanner), real when the tool is on PATH,
     "Not Installed" otherwise. Active tools honour the active-scan gate.
 
 Every module fails closed: no crash on a missing key/binary/timeout.
@@ -157,7 +157,7 @@ class WaybackTransform(_KeylessHTTP):
                 out.append(Emit.discovered(
                     ctx.child(EntityType.URL, url, source=self.name,
                               depth=entity.depth + 1), "archived"))
-            # extract host → subdomain
+            # extract host -> subdomain
             host = url.split("//")[-1].split("/")[0].split(":")[0]
             host = clean_host(host)
             if host and host not in seen_h and is_valid_domain(host) and in_scope(host, seed_apex):
@@ -361,7 +361,7 @@ class HIBPTransform(Transform):
             name = b.get("Name", "breach")
             be = ctx.child(EntityType.BREACH_RECORD, f"{domain}:{name}",
                            source=self.name, depth=entity.depth + 1,
-                           detail=f"{b.get('PwnCount',0):,} accounts — {b.get('BreachDate','')}")
+                           detail=f"{b.get('PwnCount',0):,} accounts, {b.get('BreachDate','')}")
             be.data["display"] = name
             out.append(Emit.discovered(be, "hibp"))
         return out
@@ -633,7 +633,7 @@ class DnstwistTransform(_Subprocess):
                            depth=entity.depth + 1, fuzzer=fuzz, registered=registered)
             if registered:
                 te.risk = "medium"
-                te.risk_reason = f"Registered lookalike ({fuzz}) — brand-impersonation risk."
+                te.risk_reason = f"Registered lookalike ({fuzz}), brand-impersonation risk."
             out.append(Emit.discovered(te, "typosquat"))
         return out
 

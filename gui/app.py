@@ -1,5 +1,5 @@
 """
-TOP RECON — application entry.
+TOP RECON, application entry.
 
 Boots Qt, runs the mandatory Authorization Gate, then drives the async pivot
 engine inside the Qt event loop via qasync so the GUI never blocks. Falls back
@@ -37,7 +37,7 @@ def _install_crash_guard() -> None:
 
     def _hook(exctype, value, tb) -> None:
         if issubclass(exctype, KeyboardInterrupt):
-            return  # benign — user interrupt / shutdown race, not an error
+            return  # benign, user interrupt / shutdown race, not an error
         text = "".join(traceback.format_exception(exctype, value, tb))
         logger.error("Unhandled exception (app kept alive):\n%s", text)
         try:
@@ -72,7 +72,7 @@ def main() -> int:
     # --- Authorization Gate (blocking, before anything scans) ---
     gate = AuthorizationGate(settings)
     if gate.exec() != AuthorizationGate.DialogCode.Accepted:
-        logger.info("Authorization declined — exiting.")
+        logger.info("Authorization declined, exiting.")
         return 0
     result = gate.result()
     if result is None:
@@ -119,7 +119,7 @@ def main() -> int:
         os._exit(0)
 
     # --- fallback: run the engine loop in a background thread ---
-    logger.warning("qasync unavailable — using background-thread engine loop.")
+    logger.warning("qasync unavailable, using background-thread engine loop.")
     import threading
     bg_loop = asyncio.new_event_loop()
 

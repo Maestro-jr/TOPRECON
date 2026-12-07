@@ -1,5 +1,5 @@
 """
-TOP RECON — engine event objects.
+TOP RECON, engine event objects.
 
 The engine is GUI-agnostic: it calls a single ``emit(event)`` callback. The GUI
 adapter (a QObject) turns these into Qt signals. Keeping events as plain

@@ -1,5 +1,5 @@
 """
-DNS transform (dnspython): Domain/Subdomain → DNS Records + IP Addresses.
+DNS transform (dnspython): Domain/Subdomain -> DNS Records + IP Addresses.
 
 Resolves A/AAAA/MX/NS/TXT/CNAME/SOA. A/AAAA become IP entities (which pivot to
 Shodan/Censys/threat-intel); a dangling CNAME is flagged as a subdomain-takeover
@@ -58,7 +58,7 @@ class DnsTransform(Transform):
                     ip = ctx.child(EntityType.IP_ADDRESS, val, source=self.name,
                                    depth=d, ptr_host=host)
                     out.append(Emit.discovered(ip, rtype))
-                dr = ctx.child(EntityType.DNS_RECORD, f"{rtype} {host} → {val}",
+                dr = ctx.child(EntityType.DNS_RECORD, f"{rtype} {host} -> {val}",
                                source=self.name, depth=d,
                                record_type=rtype, target=val, host=host)
                 if rtype == "CNAME":
@@ -67,7 +67,7 @@ class DnsTransform(Transform):
                         if tgt.endswith(hint):
                             dr.risk = "high"
                             dr.risk_reason = (
-                                f"CNAME → {tgt}: possible subdomain-takeover "
+                                f"CNAME -> {tgt}: possible subdomain-takeover "
                                 "candidate (verify the target is claimed).")
                             dr.data["takeover_candidate"] = True
                             break
@@ -84,7 +84,7 @@ class DnsTransform(Transform):
         for rtype in _RECORD_TYPES:
             try:
                 answers = resolver.resolve(host, rtype)
-            except Exception:  # noqa: BLE001 — NXDOMAIN/NoAnswer/timeout are normal
+            except Exception:  # noqa: BLE001, NXDOMAIN/NoAnswer/timeout are normal
                 continue
             vals = []
             for a in answers:

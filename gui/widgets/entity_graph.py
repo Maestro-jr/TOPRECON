@@ -1,9 +1,9 @@
 """
-Interactive entity graph — the relationship map at the centre of TOP RECON.
+Interactive entity graph, the relationship map at the centre of TOP RECON.
 
 The view renders the recon graph as colour-coded octagon nodes rooted on the
 seed domain. Every edge is a *typed relationship* (resolves, exposes, presents
-cert, CNAME, impersonated-by, …), not a generic link — so the graph reads as an
+cert, CNAME, impersonated-by, ...), not a generic link, so the graph reads as an
 attack-surface map rather than a cloud of dots.
 
 Reading it:
@@ -40,12 +40,18 @@ def _octagon(r: float) -> QPolygonF:
         for i in range(8)])
 
 
-# Source/destination entity types → the human relationship an edge represents.
+# Source/destination entity types -> the human relationship an edge represents.
 # ``raw`` is the label the producing transform recorded (record type, etc.).
 def relationship(dst_type: EntityType, kind: str, raw: str) -> str:
     r = (raw or "").strip()
     ru = r.upper()
     rl = r.lower()
+    if dst_type == EntityType.VULNERABILITY:
+        return "vuln"
+    if dst_type == EntityType.ENDPOINT:
+        return "endpoint"
+    if dst_type == EntityType.APP_COMPONENT:
+        return "component"
     if dst_type == EntityType.PORT:
         return "exposes"
     if dst_type == EntityType.SERVICE:
@@ -55,7 +61,7 @@ def relationship(dst_type: EntityType, kind: str, raw: str) -> str:
     if dst_type == EntityType.IP_ADDRESS:
         return "resolves"
     if dst_type == EntityType.DNS_RECORD:
-        return "CNAME→" if ru.startswith("CNAME") else (ru or "DNS")
+        return "CNAME->" if ru.startswith("CNAME") else (ru or "DNS")
     if dst_type == EntityType.SUBDOMAIN:
         if rl in ("ct", "san", "certificate transparency"):
             return "SAN"
@@ -156,7 +162,7 @@ class _NodeItem(QGraphicsObject):
         lbl_col.setAlpha(alpha)
         p.setPen(lbl_col)
         p.setFont(QFont("Consolas", 8))
-        lbl = self._label if len(self._label) <= 26 else self._label[:24] + "…"
+        lbl = self._label if len(self._label) <= 26 else self._label[:24] + "..."
         p.drawText(QRectF(-70, self._r + 2, 140, 14),
                    Qt.AlignmentFlag.AlignHCenter, lbl)
 
@@ -182,7 +188,7 @@ class _EdgeItem(QGraphicsItem):
         self._hot = False
         self.setZValue(1)
         # No hover tooltip: relationships are revealed by clicking a node, which
-        # labels that node's edges — that is intentionally the only reveal.
+        # labels that node's edges, that is intentionally the only reveal.
 
     def set_endpoints(self, p1: QPointF, p2: QPointF) -> None:
         self.prepareGeometryChange()
@@ -390,7 +396,7 @@ class EntityGraphView(QGraphicsView):
         nodes, edges = self._model.snapshot()
         seed_key = self._model.seed_key
         changed = False
-        # Node degrees in one pass over the edge list — avoids a locked
+        # Node degrees in one pass over the edge list, avoids a locked
         # model.degree() call per node per frame.
         degree: dict[str, int] = {}
         for s, t, _kind, _label in edges:
@@ -473,7 +479,7 @@ class EntityGraphView(QGraphicsView):
             pos = nx.spring_layout(
                 g, pos=init, fixed=fixed, k=1.8 / math.sqrt(max(n, 1)),
                 iterations=40 if force else 22, seed=7, scale=1.0)
-        except Exception:  # noqa: BLE001 — layout must never crash the UI
+        except Exception:  # noqa: BLE001, layout must never crash the UI
             return
         scale = 420 + 26 * math.sqrt(n)
         for key, (x, y) in pos.items():

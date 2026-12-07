@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toprecon"
+version = "1.0"
+description = "Authorized organizational attack-surface reconnaissance (GUI + CLI)."
+readme = "README.md"
+requires-python = ">=3.10"
+
+# Installing the packaged console scripts (optional):
+#   pip install -e .
+# gives you a real `toprecon` command on PATH (and `toprecon-gui`). Runtime
+# dependencies are listed in requirements.txt and are not pinned here so the
+# editable install does not try to re-resolve heavy wheels you already have.
+[project.scripts]
+toprecon = "cli:main"
+toprecon-gui = "gui.app:main"
+
+[tool.setuptools]
+py-modules = ["cli", "run"]
+
+[tool.setuptools.packages.find]
+include = ["core*", "gui*", "transforms*", "ai*", "reports*", "profiles*",
+           "audit*", "config*", "enrich*"]

@@ -1,5 +1,5 @@
 """
-Engine → Qt bridge.
+Engine -> Qt bridge.
 
 The engine speaks plain :class:`core.events.Event`; the GUI speaks Qt signals.
 This QObject is the single adapter: the engine's ``emit`` callback is

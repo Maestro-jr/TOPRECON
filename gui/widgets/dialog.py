@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QPushButton,
                              QVBoxLayout, QWidget)
 
 from gui import theme
+from gui import uikit as uik
 
 
 class _DlgTitleBar(QFrame):
@@ -23,15 +24,11 @@ class _DlgTitleBar(QFrame):
         self.setFixedHeight(40)
         self._dlg = dialog
         self._drag = None
-        h = QHBoxLayout(self); h.setContentsMargins(14, 0, 8, 0); h.setSpacing(8)
-        dot = QLabel("●"); dot.setStyleSheet(f"color:{theme.ACCENT}; font-size:11px;")
-        lbl = QLabel(title.upper()); lbl.setObjectName("dlgTitleText")
-        h.addWidget(dot); h.addWidget(lbl); h.addStretch()
-        close = QPushButton("✕"); close.setObjectName("winClose")
-        close.setFixedSize(34, 28); close.setCursor(Qt.CursorShape.PointingHandCursor)
-        close.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        close.clicked.connect(dialog.reject)
-        h.addWidget(close)
+        h = QHBoxLayout(self); h.setContentsMargins(14, 0, 0, 0); h.setSpacing(8)
+        lbl = QLabel(title); lbl.setObjectName("dlgTitleText")
+        h.addWidget(uik.Dot(theme.ACCENT, 8), 0, Qt.AlignmentFlag.AlignVCenter)
+        h.addWidget(lbl); h.addStretch()
+        h.addWidget(uik.WinButton("win_close", dialog.reject, "Close", close=True))
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:

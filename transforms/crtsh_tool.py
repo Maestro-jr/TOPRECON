@@ -1,9 +1,9 @@
 """
-crt.sh Certificate Transparency transform: Domain → Subdomains + SSL Certs.
+crt.sh Certificate Transparency transform: Domain -> Subdomains + SSL Certs.
 
 Passive, no key. Queries the public CT log mirror at crt.sh and turns every
 logged certificate into a Certificate entity and every SAN/CN into an in-scope
-Subdomain entity — a classic high-yield recon pivot.
+Subdomain entity, a classic high-yield recon pivot.
 """
 
 from __future__ import annotations
@@ -84,7 +84,7 @@ class CrtShTransform(Transform):
     @staticmethod
     def _flag_weak_cert(cert: Entity, row: dict) -> None:
         na = str(row.get("not_after") or "")
-        # Expired certificate → medium risk (cheap heuristic on the CT date).
+        # Expired certificate -> medium risk (cheap heuristic on the CT date).
         try:
             from datetime import datetime, timezone
             if na:

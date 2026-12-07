@@ -2,8 +2,8 @@
 Export a completed scan: JSON (full graph), a polished HTML report, and PDF.
 
 PDF uses reportlab when available; otherwise it writes the same report as
-print-ready HTML and tells the caller to "Print → Save as PDF" (graceful
-degradation — never a hard dependency).
+print-ready HTML and tells the caller to "Print -> Save as PDF" (graceful
+degradation, never a hard dependency).
 """
 
 from __future__ import annotations
@@ -25,11 +25,17 @@ def export_json(graph, path: Path, meta: dict) -> Path:
     return path
 
 
+def export_markdown(text: str, path: Path) -> Path:
+    """Write an AI-generated (or template) Markdown report to disk."""
+    path.write_text(text or "", encoding="utf-8")
+    return path
+
+
 def _report_html(graph, meta: dict) -> str:
     counts = graph.counts_by_type()
     findings = analyze(graph)
     sev = summarize(findings)
-    target = meta.get("target", "—")
+    target = meta.get("target", "-")
     gen = time.strftime("%Y-%m-%d %H:%M:%S")
 
     rows = "".join(
@@ -48,7 +54,7 @@ def _report_html(graph, meta: dict) -> str:
     sub_list = "".join(f"<li>{html.escape(s)}</li>" for s in subs) or "<li>none</li>"
 
     return f"""<!doctype html><html><head><meta charset='utf-8'>
-<title>TOP RECON Report — {html.escape(target)}</title><style>
+<title>TOP RECON Report, {html.escape(target)}</title><style>
  body{{background:#0a0e14;color:#cfe0ea;font-family:'Segoe UI',sans-serif;margin:0;padding:32px;}}
  h1{{color:#00e676;font-family:monospace;letter-spacing:3px;margin:0;}}
  h2{{color:#26c6da;font-family:monospace;border-bottom:1px solid #16212f;padding-bottom:6px;margin-top:32px;}}
@@ -107,7 +113,7 @@ def export_pdf(graph, path: Path, meta: dict) -> tuple[Path, bool]:
     c.setFont("Helvetica-Bold", 20); c.drawString(2 * cm, y, "TOP RECON")
     y -= 0.8 * cm
     c.setFillColorRGB(0.4, 0.5, 0.55); c.setFont("Helvetica", 10)
-    c.drawString(2 * cm, y, f"Target: {meta.get('target','—')}   "
+    c.drawString(2 * cm, y, f"Target: {meta.get('target','-')}   "
                  f"Generated: {time.strftime('%Y-%m-%d %H:%M')}")
     y -= 1 * cm
     c.setFillColorRGB(0.85, 0.9, 0.93); c.setFont("Helvetica-Bold", 13)

@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
                              QListWidgetItem, QSizePolicy)
 
 from gui import theme
+from gui import uikit as uik
 from gui.widgets.common import Panel
 from core.entities import ENTITY_META
 from core.transforms import ModuleStatus
@@ -33,7 +34,7 @@ class _ModuleRow(QFrame):
         self.name = name
         h = QHBoxLayout(self); h.setContentsMargins(6, 3, 6, 3); h.setSpacing(8)
         self.setToolTip(display)
-        self._dot = QLabel("●"); self._dot.setStyleSheet(f"color:{theme.TEXT_MUTED}; font-size:10px;")
+        self._dot = uik.Dot(theme.TEXT_MUTED, 9)
         self._name = QLabel(display)
         self._name.setStyleSheet(f"color:{theme.TEXT}; font-family:{theme.FONT_MONO}; font-size:11px;")
         # Let the name shrink/clip gracefully so the status never gets pushed off.
@@ -50,7 +51,7 @@ class _ModuleRow(QFrame):
 
     def update_state(self, status: str, hits: int) -> None:
         col = _STATUS_COLOR.get(status, theme.TEXT_MUTED)
-        self._dot.setStyleSheet(f"color:{col}; font-size:10px;")
+        self._dot.set_color(col)
         self._status.setText(status)
         self._status.setStyleSheet(f"color:{col}; font-family:{theme.FONT_MONO}; font-size:10px;")
         self._hits.setText(str(hits) if hits else "")
@@ -58,7 +59,7 @@ class _ModuleRow(QFrame):
 
 class ActiveModulesPanel(Panel):
     def __init__(self, parent=None):
-        super().__init__("Active Modules", parent=parent)
+        super().__init__("Active modules", parent=parent)
         self.add_view_all()
         area = QScrollArea(); area.setWidgetResizable(True)
         area.setFrameShape(QFrame.Shape.NoFrame)
@@ -96,7 +97,7 @@ class ActiveModulesPanel(Panel):
 
 class PivotQueuePanel(Panel):
     def __init__(self, parent=None):
-        super().__init__("Pivot Queue", parent=parent)
+        super().__init__("Pivot queue", parent=parent)
         self.add_view_all()
         self._t = QTableWidget(0, 4)
         self._t.setHorizontalHeaderLabels(["PIVOT", "FROM", "TOOL", "STATUS"])
@@ -137,7 +138,7 @@ class PivotQueuePanel(Panel):
 
 class RecentDiscoveriesPanel(Panel):
     def __init__(self, parent=None):
-        super().__init__("Recent Discoveries", parent=parent)
+        super().__init__("Recent discoveries", parent=parent)
         self.add_view_all()
         self._list = QListWidget()
         self._list.setMinimumHeight(120)
@@ -153,9 +154,9 @@ class RecentDiscoveriesPanel(Panel):
     def add(self, entity) -> None:
         meta = ENTITY_META[entity.etype]
         ts = time.strftime("%H:%M:%S")
-        it = QListWidgetItem(f"● {entity.value}")
+        it = QListWidgetItem(f"{meta.short}  {entity.value}")
         it.setForeground(QColor(meta.color))
-        it.setToolTip(f"{entity.value}\n{meta.label} · discovered {ts} · depth {entity.depth}")
+        it.setToolTip(f"{entity.value}\n{meta.label}, discovered {ts}, depth {entity.depth}")
         self._list.insertItem(0, it)
         self._seen += 1
         self.set_badge(str(self._seen))

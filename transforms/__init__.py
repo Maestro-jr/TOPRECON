@@ -2,7 +2,7 @@
 Transform registry assembly.
 
 ``build_registry()`` instantiates and registers every transform. Adding a tool
-is a one-line append here — the engine auto-discovers which entity types it
+is a one-line append here, the engine auto-discovers which entity types it
 consumes and wires the pivot graph accordingly.
 """
 
@@ -36,11 +36,34 @@ def build_registry() -> TransformRegistry:
     from .dork_tool import GoogleDorkTransform
     reg.register(GoogleDorkTransform())
 
+    # --- App recon (mobile + desktop static analysis; pivots into recon) ---
+    from .app_tools import MobileAppTransform, DesktopAppTransform
+    reg.register(MobileAppTransform())
+    reg.register(DesktopAppTransform())
+
+    # --- Web-app depth (crawl / content / params / XSS) ---
+    from .webapp_tools import (KatanaTransform, FfufTransform, ArjunTransform,
+                               DalfoxTransform)
+    reg.register(KatanaTransform())
+    reg.register(FfufTransform())
+    reg.register(ArjunTransform())
+    reg.register(DalfoxTransform())
+
+    # --- Vulnerability intelligence (CVE correlation + Nuclei + testssl) ---
+    from .vuln_tools import CveMatchTransform, NucleiTransform, TestSslTransform
+    reg.register(CveMatchTransform())
+    reg.register(NucleiTransform())
+    reg.register(TestSslTransform())
+
+    # --- Finding validation (safe confidence classification) ---
+    from .validate_tools import ValidationTransform
+    reg.register(ValidationTransform())
+
     # --- Remaining modules (registered as they are wired in) ---
     try:
         from . import extra_modules
         extra_modules.register_all(reg)
-    except Exception:  # noqa: BLE001 — extras are additive, never fatal
+    except Exception:  # noqa: BLE001, extras are additive, never fatal
         pass
 
     return reg

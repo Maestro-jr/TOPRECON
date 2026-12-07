@@ -1,5 +1,5 @@
 """
-TOP RECON — authorization attestation & audit log.
+TOP RECON, authorization attestation & audit log.
 
 The Authorization Gate calls :func:`record_attestation` before any scan can run.
 Every attestation (who/when/what target + the "I am authorized" confirmation) is

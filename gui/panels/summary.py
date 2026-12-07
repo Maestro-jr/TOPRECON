@@ -20,7 +20,7 @@ class _RankedList(QWidget):
         super().__init__()
         self._color = color
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(5)
-        t = QLabel(title.upper()); t.setObjectName("sectionLabel")
+        t = QLabel(title); t.setObjectName("sectionLabel")
         v.addWidget(t)
         self._rows = QVBoxLayout(); self._rows.setSpacing(4)
         v.addLayout(self._rows); v.addStretch()
@@ -40,7 +40,7 @@ class _RankedList(QWidget):
         for name, val in items[:6]:
             row = QWidget(); h = QHBoxLayout(row); h.setContentsMargins(0, 0, 0, 0)
             h.setSpacing(8)
-            lbl = QLabel(name if len(name) <= 24 else name[:22] + "…")
+            lbl = QLabel(name if len(name) <= 24 else name[:22] + "...")
             lbl.setStyleSheet(f"color:{theme.TEXT}; font-family:{theme.FONT_MONO}; font-size:10px;")
             lbl.setFixedWidth(150)
             bar = MiniBar(self._color); bar.set_value(val / peak)
@@ -54,18 +54,18 @@ class _RankedList(QWidget):
 
 class IntelligenceSummaryPanel(Panel):
     def __init__(self, graph_model, parent=None):
-        super().__init__("Intelligence Summary", parent=parent)
+        super().__init__("Intelligence summary", parent=parent)
         self._model = graph_model
         grid = QGridLayout(); grid.setSpacing(24)
-        self._subs = _RankedList("Top Subdomains", theme.ACCENT)
-        self._svcs = _RankedList("Top Services / Ports", theme.QUEUED)
-        self._srcs = _RankedList("Top Data Sources", theme.ACCENT_TEAL)
+        self._subs = _RankedList("Top subdomains", theme.ACCENT)
+        self._svcs = _RankedList("Top services and ports", theme.QUEUED)
+        self._srcs = _RankedList("Top data sources", theme.ACCENT_TEAL)
         grid.addWidget(self._subs, 0, 0)
         grid.addWidget(self._svcs, 0, 1)
         grid.addWidget(self._srcs, 0, 2)
 
         conf = QWidget(); cv = QVBoxLayout(conf); cv.setSpacing(2)
-        ct = QLabel("CONFIDENCE SCORE"); ct.setObjectName("sectionLabel")
+        ct = QLabel("Confidence score"); ct.setObjectName("sectionLabel")
         ct.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._gauge = ConfidenceGauge()
         self._basis = QLabel("Based on 0 data points")
@@ -107,7 +107,7 @@ class IntelligenceSummaryPanel(Panel):
         self._gauge.set_score(self._confidence())
 
     def _confidence(self) -> int:
-        """Volume + breadth + corroboration → 0-100 confidence heuristic."""
+        """Volume + breadth + corroboration -> 0-100 confidence heuristic."""
         counts = self._model.counts_by_type()
         n = len(self._model)
         if n <= 1:

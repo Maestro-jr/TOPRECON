@@ -1,5 +1,5 @@
 """
-Shodan transform: IP / Domain → open Ports, Services, banners, known CVEs.
+Shodan transform: IP / Domain -> open Ports, Services, banners, known CVEs.
 
 Passive (Shodan's own scans, not ours). Key-gated: shows "Needs Key" until a
 SHODAN_API_KEY is present. Open sensitive ports and known CVEs are risk-tagged
@@ -57,7 +57,7 @@ class ShodanTransform(Transform):
         ip = clean_host(entity.value)
         try:
             info = api.host(ip)
-        except Exception:  # noqa: BLE001 — 404 = no data on this host
+        except Exception:  # noqa: BLE001, 404 = no data on this host
             return []
         out: list[Emit] = []
         d = entity.depth + 1

@@ -12,7 +12,7 @@ async def fetch_google(settings, query: str) -> tuple[list[dict], str]:
     if not (key and cx):
         return [], ("No Google Custom Search key configured. Set GOOGLE_CSE_KEY "
                     "and GOOGLE_CSE_CX in config/.env to fetch live surface links. "
-                    "This is the 'handful of links' a normal search returns — "
+                    "This is the 'handful of links' a normal search returns, "
                     "contrast it with the fused graph on the right.")
     try:
         resp = await http_client().get(

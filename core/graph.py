@@ -1,11 +1,11 @@
 """
-TOP RECON — Entity graph.
+TOP RECON, Entity graph.
 
 A thin, dedup-aware wrapper over ``networkx.DiGraph``. Nodes are :class:`Entity`
 objects keyed by their dedup key; edges are typed ``discovered`` (directly
 observed) or ``pivot`` (inferred) relationships.
 
-Pure model — no Qt. The GUI reads snapshots from here; the engine mutates it.
+Pure model, no Qt. The GUI reads snapshots from here; the engine mutates it.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ class EntityGraph:
         with self._lock:
             if not (self._g.has_node(src_key) and self._g.has_node(dst_key)):
                 return
-            # A discovered edge is "stronger" than a pivot edge — never downgrade.
+            # A discovered edge is "stronger" than a pivot edge, never downgrade.
             if self._g.has_edge(src_key, dst_key):
                 if self._g.edges[src_key, dst_key].get("kind") == EDGE_DISCOVERED:
                     return
@@ -126,9 +126,9 @@ class EntityGraph:
         return dict(c)
 
     def path_from_seed(self, key: str) -> list[str]:
-        """Keys along the shortest relationship path seed → *key*.
+        """Keys along the shortest relationship path seed -> *key*.
 
-        Traced on the undirected view so a chain like domain → subdomain → IP →
+        Traced on the undirected view so a chain like domain -> subdomain -> IP ->
         port reads regardless of individual edge direction. Empty if unreachable.
         """
         with self._lock:
@@ -149,7 +149,7 @@ class EntityGraph:
     def neighbors(self, key: str) -> list[tuple[Entity, str, str]]:
         """Return (neighbor_entity, direction, edge_kind) for a node.
 
-        direction is "out" (this → neighbor) or "in" (neighbor → this).
+        direction is "out" (this -> neighbor) or "in" (neighbor -> this).
         """
         out: list[tuple[Entity, str, str]] = []
         with self._lock:

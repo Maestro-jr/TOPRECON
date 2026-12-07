@@ -1,4 +1,4 @@
-"""WHOIS transform: Domain → WHOIS Record (registrar, dates, nameservers)."""
+"""WHOIS transform: Domain -> WHOIS Record (registrar, dates, nameservers)."""
 
 from __future__ import annotations
 
@@ -53,12 +53,12 @@ class WhoisTransform(Transform):
                         emails=rec.get("emails", []), org=rec.get("org", ""))
         who.data["display"] = registrar
         out.append(Emit.discovered(who, "whois"))
-        # Nameservers are DNS infrastructure — surface as DNS records.
+        # Nameservers are DNS infrastructure, surface as DNS records.
         for ns in rec.get("nameservers", [])[:12]:
             nsv = clean_host(ns)
             if not nsv:
                 continue
-            dr = ctx.child(EntityType.DNS_RECORD, f"NS {domain} → {nsv}",
+            dr = ctx.child(EntityType.DNS_RECORD, f"NS {domain} -> {nsv}",
                            source=self.name, depth=entity.depth + 1,
                            record_type="NS", target=nsv)
             out.append(Emit.pivot(dr, "NS"))
@@ -68,7 +68,7 @@ class WhoisTransform(Transform):
     def _lookup(domain: str) -> dict:
         try:
             w = _whois.whois(domain)
-        except Exception:  # noqa: BLE001 — WHOIS servers are flaky
+        except Exception:  # noqa: BLE001, WHOIS servers are flaky
             return {}
         ns = w.name_servers or []
         if isinstance(ns, str):

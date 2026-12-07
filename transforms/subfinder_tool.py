@@ -1,8 +1,8 @@
 """
-subfinder transform: Domain → Subdomains (passive, fast).
+subfinder transform: Domain -> Subdomains (passive, fast).
 
 Wraps the ProjectDiscovery `subfinder` binary via subprocess. If the binary is
-not on PATH the module reports "Not Installed" and the engine skips it — the app
+not on PATH the module reports "Not Installed" and the engine skips it, the app
 never crashes over a missing tool.
 """
 

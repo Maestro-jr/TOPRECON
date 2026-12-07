@@ -1,9 +1,9 @@
 """
-TOP RECON — configuration & secrets.
+TOP RECON, configuration & secrets.
 
 Reads API keys from a local ``config/.env`` (never committed) or the OS
 environment, plus scan tunables. No secret is ever hardcoded. Missing keys are
-fine — the owning module simply shows "Needs Key" and the engine skips it.
+fine, the owning module simply shows "Needs Key" and the engine skips it.
 
 Keys can be entered two ways, both landing in the same place:
   * edit ``config/.env`` directly (copy ``config/.env.example``), or
@@ -59,6 +59,7 @@ KEY_ENV = {
     "github":     "GITHUB_TOKEN",
     "google_cse": "GOOGLE_CSE_KEY",
     "google_cx":  "GOOGLE_CSE_CX",
+    "anthropic":  "ANTHROPIC_API_KEY",
 }
 
 
@@ -81,7 +82,7 @@ def _write_env(env_path: Path, updates: dict[str, str]) -> None:
     new = [n for n in updates if n not in seen]
     if new:
         if not existing:
-            out.append("# TOP RECON — API keys (written by the API Keys dialog).")
+            out.append("# TOP RECON API keys (written by the API Keys dialog).")
         if out and out[-1].strip():
             out.append("")
         out.extend(f"{name}={updates[name]}" for name in new)
@@ -147,3 +148,7 @@ class Settings:
     @property
     def wordlist_path(self) -> Path:
         return _PKG_ROOT / "config" / "wordlists" / "subdomains-common.txt"
+
+    @property
+    def content_wordlist_path(self) -> Path:
+        return _PKG_ROOT / "config" / "wordlists" / "paths-common.txt"
